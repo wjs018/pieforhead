@@ -41,6 +41,8 @@ class Community:
         nsfw: bool | None = None,
         question_answer: bool | None = None,
         restricted_to_mods: bool | None = None,
+        ai_generated: bool | None = None,
+        downvote_accept_mode: int | None = None,
         rules: str | None = None,
     ) -> dict | None:
         """Create a new community.
@@ -58,6 +60,10 @@ class Community:
             nsfw (bool | None, optional): Make community entirely NSFW or not. Defaults to None.
             question_answer (bool | None, optional): Make community a question and answer community. Defaults to None.
             restricted_to_mods (bool | None, optional): Only allow posts by moderators. Defaults to None.
+            ai_generated (bool | None, optional): True if all content should be marked as AI generated. Defaults to
+                None.
+            downvote_accept_mode (int | None, optional): How to handle incoming downvotes. See PieFed API documentation
+                for more information on choice values. Defaults to None.
             rules (str | None, optional): Rules field for the community. This field is deprecated. Defaults to None.
 
         Returns:
@@ -78,6 +84,10 @@ class Community:
             data["question_answer"] = question_answer
         if restricted_to_mods is not None:
             data["restricted_to_mods"] = restricted_to_mods
+        if ai_generated is not None:
+            data["ai_generated"] = ai_generated
+        if downvote_accept_mode is not None:
+            data["downvote_accept_mode"] = downvote_accept_mode
         if rules is not None:
             data["rules"] = rules
 
@@ -104,6 +114,8 @@ class Community:
         local_only: bool | None = None,
         nsfw: bool | None = None,
         restricted_to_mods: bool | None = None,
+        ai_generated: bool | None = None,
+        downvote_accept_mode: int | None = None,
         question_answer: bool | None = None,
         rules: str | None = None,
     ) -> dict | None:
@@ -125,6 +137,10 @@ class Community:
             local_only (bool | None, optional): Make the community local-only or not. Defaults to None.
             nsfw (bool | None, optional): Make the community entirely NSFW or not. Defaults to None.
             restricted_to_mods (bool | None, optional): Make the community only allow posts by mods. Defaults to None.
+            ai_generated (bool | None, optional): True if all content should be marked as AI generated. Defaults to
+                None.
+            downvote_accept_mode (int | None, optional): How to handle incoming downvotes. See PieFed API documentation
+                for more information on choice values. Defaults to None.
             question_answer (bool | None, optional): Make the community a question and answer community. Defaults to
                 None.
             rules (str | None, optional): Rules field for the community. This field is deprecated. Defaults to None.
@@ -147,6 +163,10 @@ class Community:
             data["nsfw"] = nsfw
         if restricted_to_mods is not None:
             data["restricted_to_mods"] = restricted_to_mods
+        if ai_generated is not None:
+            data["ai_generated"] = ai_generated
+        if downvote_accept_mode is not None:
+            data["downvote_accept_mode"] = downvote_accept_mode
         if question_answer is not None:
             data["question_answer"] = question_answer
         if rules is not None:
@@ -517,6 +537,8 @@ class CommunityAsync:
         nsfw: bool | None = None,
         question_answer: bool | None = None,
         restricted_to_mods: bool | None = None,
+        ai_generated: bool | None = None,
+        downvote_accept_mode: int | None = None,
         rules: str | None = None,
     ) -> dict | None:
         """Create a new community.
@@ -534,6 +556,10 @@ class CommunityAsync:
             nsfw (bool | None, optional): Make community entirely NSFW or not. Defaults to None.
             question_answer (bool | None, optional): Make community a question and answer community. Defaults to None.
             restricted_to_mods (bool | None, optional): Only allow posts by moderators. Defaults to None.
+            ai_generated (bool | None, optional): True if all content should be marked as AI generated. Defaults to
+                None.
+            downvote_accept_mode (int | None, optional): How to handle incoming downvotes. See PieFed API documentation
+                for more information on choice values. Defaults to None.
             rules (str | None, optional): Rules field for the community. This field is deprecated. Defaults to None.
 
         Returns:
@@ -562,6 +588,10 @@ class CommunityAsync:
             data["question_answer"] = question_answer
         if restricted_to_mods is not None:
             data["restricted_to_mods"] = restricted_to_mods
+        if ai_generated is not None:
+            data["ai_generated"] = ai_generated
+        if downvote_accept_mode is not None:
+            data["downvote_accept_mode"] = downvote_accept_mode
         if rules is not None:
             data["rules"] = rules
 
@@ -578,6 +608,8 @@ class CommunityAsync:
         local_only: bool | None = None,
         nsfw: bool | None = None,
         restricted_to_mods: bool | None = None,
+        ai_generated: bool | None = None,
+        downvote_accept_mode: int | None = None,
         question_answer: bool | None = None,
         rules: str | None = None,
     ) -> dict | None:
@@ -599,6 +631,10 @@ class CommunityAsync:
             local_only (bool | None, optional): Make the community local-only or not. Defaults to None.
             nsfw (bool | None, optional): Make the community entirely NSFW or not. Defaults to None.
             restricted_to_mods (bool | None, optional): Make the community only allow posts by mods. Defaults to None.
+            ai_generated (bool | None, optional): True if all content should be marked as AI generated. Defaults to
+                None.
+            downvote_accept_mode (int | None, optional): How to handle incoming downvotes. See PieFed API documentation
+                for more information on choice values. Defaults to None.
             question_answer (bool | None, optional): Make the community a question and answer community. Defaults to
                 None.
             rules (str | None, optional): Rules field for the community. This field is deprecated. Defaults to None.
@@ -629,6 +665,10 @@ class CommunityAsync:
             data["nsfw"] = nsfw
         if restricted_to_mods is not None:
             data["restricted_to_mods"] = restricted_to_mods
+        if ai_generated is not None:
+            data["ai_generated"] = ai_generated
+        if downvote_accept_mode is not None:
+            data["downvote_accept_mode"] = downvote_accept_mode
         if question_answer is not None:
             data["question_answer"] = question_answer
         if rules is not None:

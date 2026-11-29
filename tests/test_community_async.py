@@ -64,6 +64,8 @@ def test_create_all_params():
                 nsfw=False,
                 question_answer=True,
                 restricted_to_mods=False,
+                ai_generated=False,
+                downvote_accept_mode=0,
                 rules="Be kind",
             )
             == response
@@ -84,6 +86,8 @@ def test_create_all_params():
                 "nsfw": False,
                 "question_answer": True,
                 "restricted_to_mods": False,
+                "ai_generated": False,
+                "downvote_accept_mode": 0,
                 "rules": "Be kind",
             },
         )
@@ -147,6 +151,8 @@ def test_edit_all_params():
                 local_only=False,
                 nsfw=False,
                 restricted_to_mods=False,
+                ai_generated=False,
+                downvote_accept_mode=0,
                 question_answer=True,
                 rules="Be kind",
             )
@@ -167,6 +173,8 @@ def test_edit_all_params():
                 "local_only": False,
                 "nsfw": False,
                 "restricted_to_mods": False,
+                "ai_generated": False,
+                "downvote_accept_mode": 0,
                 "question_answer": True,
                 "rules": "Be kind",
             },
