@@ -90,7 +90,7 @@ Here is a high level summary of where things stand with implementing the wrapper
 | :-------------: | :---------: | :----------: | :--------------------------------------------- |
 |      Site       |     ✅      |      ✅      | Instance chooser endpoints unimplemented       |
 |     Upload      |     ✅      |      ✅      |                                                |
-|      User       |     ✅      |      ✅      | Register endpoint unimplemented                |
+|      User       |     ✅      |      ✅      |                                                |
 |      Post       |     ✅      |      ✅      | Experimental post/list2 endpoint unimplemented |
 |     Comment     |     ✅      |      ✅      |                                                |
 |    Community    |     ✅      |      ✅      |                                                |

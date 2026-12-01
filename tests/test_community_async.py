@@ -620,3 +620,22 @@ def test_delete_flair():
 
     # Start the event loop and run the test
     asyncio.run(run_test())
+
+
+def test_block_flair():
+    async def run_test():
+        response = {"id": 42}
+        community, client = make_community(response)
+
+        # Check response
+        assert await community.block_flair(flair_id=42, block=True) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="community/flair/block",
+            data={"flair_id": 42, "block": True},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())

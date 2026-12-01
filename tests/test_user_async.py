@@ -3,7 +3,6 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from pieforhead.exceptions import NotImplementedError
 from pieforhead.user import UserAsync
 
 
@@ -769,25 +768,64 @@ def test_delete_filter():
     asyncio.run(run_test())
 
 
-def test_register():
+def test_register_all_fields():
     async def run_test():
-        user, _ = make_user({})
+        response = {"jwt": "token"}
+        user, client = make_user(response)
 
-        # This endpoint is unimplemented, just raise an error
-        with pytest.raises(NotImplementedError):
-            await user.register()
+        data = {
+            "username": "test_user",
+            "password": "hunter2",
+            "password_verify": "hunter2",
+            "email": "test@site.tld",
+            "show_nsfw": False,
+            "captcha_uuid": "captcha-id",
+            "captcha_answer": "captcha-answer",
+            "answer": "registration answer",
+            "honeypot": "hidden field",
+        }
+
+        # Check response
+        assert await user.register(**data) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="user/register",
+            data=data,
+        )
 
     # Start the event loop and run the test
     asyncio.run(run_test())
 
 
-def test_register_raising():
+def test_register_required_fields():
     async def run_test():
-        user, client = make_user(None, raise_exceptions=False)
+        response = {"jwt": "token"}
+        user, client = make_user(response)
 
-        # Exception should be ignored with set to not raise
-        assert await user.register() is None
-        assert client.raise_exceptions is False
+        # Check response
+        assert (
+            await user.register(
+                username="test_user",
+                password="hunter2",
+                password_verify="hunter2",
+                email="test@site.tld",
+            )
+            == response
+        )
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="user/register",
+            data={
+                "username": "test_user",
+                "password": "hunter2",
+                "password_verify": "hunter2",
+                "email": "test@site.tld",
+            },
+        )
 
     # Start the event loop and run the test
     asyncio.run(run_test())

@@ -1,5 +1,4 @@
 from .clients import PieFedClient, AsyncPieFedClient
-from .exceptions import NotImplementedError
 from .utils import ExtraField
 
 
@@ -630,20 +629,58 @@ class User:
 
         return self._client.request(method="POST", endpoint="user/unban", data=data)
 
-    def register(self):
-        """Register a new account.
-
-        This endpoint is unimplemented.
+    def register(
+        self,
+        username: str,
+        password: str,
+        password_verify: str,
+        email: str,
+        show_nsfw: bool | None = None,
+        captcha_uuid: str | None = None,
+        captcha_answer: str | None = None,
+        answer: str | None = None,
+        honeypot: str | None = None,
+    ):
+        """Register a new user.
 
         API endpoint: POST user/register
 
-        Raises:
-            NotImplementedError: This enpoint is unimplemented.
+        Args:
+            username (str): Username of the new user.
+            password (str): Password of the new user.
+            password_verify (str): Matching password of the new user.
+            email (str): Email address of the new user.
+            show_nsfw (bool | None, optional): Should the new user be created with an NSFW filter? Defaults to None.
+            captcha_uuid (str | None, optional): UUID of the captcha to match against. Defaults to None.
+            captcha_answer (str | None, optional): Value of the captcha that matches the provided UUID. Defaults to
+                None.
+            answer (str | None, optional): User's answer to the registration question. Defaults to None.
+            honeypot (str | None, optional): Meant to catch automated applications. If you include this field, your
+                registration will be declined. Defaults to None.
+
+        Returns:
+            dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
         """
-        if self._client.raise_exceptions:
-            raise NotImplementedError
-        else:
-            return
+        data = {
+            "username": username,
+            "password": password,
+            "password_verify": password_verify,
+            "email": email,
+        }
+
+        if show_nsfw is not None:
+            data["show_nsfw"] = show_nsfw
+        if captcha_uuid is not None:
+            data["captcha_uuid"] = captcha_uuid
+        if captcha_answer is not None:
+            data["captcha_answer"] = captcha_answer
+        if answer is not None:
+            data["answer"] = answer
+        if honeypot is not None:
+            data["honeypot"] = honeypot
+
+        return self._client.request(method="POST", endpoint="user/register", data=data)
 
     def get_captcha(self) -> dict | None:
         """Get a captcha.
@@ -1869,20 +1906,58 @@ class UserAsync:
 
         return await self._client.request(method="POST", endpoint="user/filter/delete", data=data)
 
-    async def register(self):
-        """Register a new account.
-
-        This endpoint is unimplemented.
+    async def register(
+        self,
+        username: str,
+        password: str,
+        password_verify: str,
+        email: str,
+        show_nsfw: bool | None = None,
+        captcha_uuid: str | None = None,
+        captcha_answer: str | None = None,
+        answer: str | None = None,
+        honeypot: str | None = None,
+    ) -> dict | None:
+        """Register a new user.
 
         API endpoint: POST user/register
 
-        Raises:
-            NotImplementedError: This enpoint is unimplemented.
+        Args:
+            username (str): Username of the new user.
+            password (str): Password of the new user.
+            password_verify (str): Matching password of the new user.
+            email (str): Email address of the new user.
+            show_nsfw (bool | None, optional): Should the new user be created with an NSFW filter? Defaults to None.
+            captcha_uuid (str | None, optional): UUID of the captcha to match against. Defaults to None.
+            captcha_answer (str | None, optional): Value of the captcha that matches the provided UUID. Defaults to
+                None.
+            answer (str | None, optional): User's answer to the registration question. Defaults to None.
+            honeypot (str | None, optional): Meant to catch automated applications. If you include this field, your
+                registration will be declined. Defaults to None.
+
+        Returns:
+            dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
         """
-        if self._client.raise_exceptions:
-            raise NotImplementedError
-        else:
-            return
+        data = {
+            "username": username,
+            "password": password,
+            "password_verify": password_verify,
+            "email": email,
+        }
+
+        if show_nsfw is not None:
+            data["show_nsfw"] = show_nsfw
+        if captcha_uuid is not None:
+            data["captcha_uuid"] = captcha_uuid
+        if captcha_answer is not None:
+            data["captcha_answer"] = captcha_answer
+        if answer is not None:
+            data["answer"] = answer
+        if honeypot is not None:
+            data["honeypot"] = honeypot
+
+        return await self._client.request(method="POST", endpoint="user/register", data=data)
 
     async def get_captcha(self) -> dict | None:
         """Get a captcha.

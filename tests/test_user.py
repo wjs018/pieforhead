@@ -2,7 +2,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from pieforhead.exceptions import NotImplementedError
 from pieforhead.user import User
 
 
@@ -630,17 +629,56 @@ def test_delete_filter():
     )
 
 
-def test_register():
-    user, _ = make_user({})
+def test_register_all_fields():
+    response = {"jwt": "token"}
+    user, client = make_user(response)
 
-    # This endpoint is unimplemented, just raise an error
-    with pytest.raises(NotImplementedError):
-        user.register()
+    data = {
+        "username": "test_user",
+        "password": "hunter2",
+        "password_verify": "hunter2",
+        "email": "test@site.tld",
+        "show_nsfw": False,
+        "captcha_uuid": "captcha-id",
+        "captcha_answer": "captcha-answer",
+        "answer": "registration answer",
+        "honeypot": "hidden field",
+    }
+
+    # Check response
+    assert user.register(**data) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="user/register",
+        data=data,
+    )
 
 
-def test_register_raising():
-    user, client = make_user(None, raise_exceptions=False)
+def test_register_required_fields():
+    response = {"jwt": "token"}
+    user, client = make_user(response)
 
-    # Exception should be ignored with set to not raise
-    assert user.register() is None
-    assert client.raise_exceptions is False
+    # Check response
+    assert (
+        user.register(
+            username="test_user",
+            password="hunter2",
+            password_verify="hunter2",
+            email="test@site.tld",
+        )
+        == response
+    )
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="user/register",
+        data={
+            "username": "test_user",
+            "password": "hunter2",
+            "password_verify": "hunter2",
+            "email": "test@site.tld",
+        },
+    )

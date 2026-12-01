@@ -496,6 +496,23 @@ class Community:
 
         return self._client.request(method="POST", endpoint="community/flair/delete", data=data)
 
+    def block_flair(self, flair_id: int, block: bool) -> dict | None:
+        """Block posts that have a community flair.
+
+        API endpoint: POST community/flair/block
+
+        Args:
+            flair_id (int): Flair id of the community flair to block.
+            block (bool): True to block. False to unblock.
+
+        Returns:
+            dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"flair_id": flair_id, "block": block}
+
+        return self._client.request(method="POST", endpoint="community/flair/block", data=data)
+
 
 class CommunityAsync:
     """Class to hold async Community endpoints."""
@@ -987,3 +1004,20 @@ class CommunityAsync:
         data = {"flair_id": flair_id}
 
         return await self._client.request(method="POST", endpoint="community/flair/delete", data=data)
+
+    async def block_flair(self, flair_id: int, block: bool) -> dict | None:
+        """Block posts that have a community flair.
+
+        API endpoint: POST community/flair/block
+
+        Args:
+            flair_id (int): Flair id of the community flair to block.
+            block (bool): True to block. False to unblock.
+
+        Returns:
+            dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"flair_id": flair_id, "block": block}
+
+        return await self._client.request(method="POST", endpoint="community/flair/block", data=data)

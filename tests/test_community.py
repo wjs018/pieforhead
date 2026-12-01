@@ -505,3 +505,18 @@ def test_delete_flair():
         endpoint="community/flair/delete",
         data={"flair_id": 7},
     )
+
+
+def test_block_flair():
+    response = {"id": 42}
+    community, client = make_community(response)
+
+    # Check response
+    assert community.block_flair(flair_id=42, block=True) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="community/flair/block",
+        data={"flair_id": 42, "block": True},
+    )
