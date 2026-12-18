@@ -407,3 +407,63 @@ def test_list_likes_defaults():
         endpoint="comment/like/list",
         params={"comment_id": 42},
     )
+
+
+def test_upvote_all_params():
+    response = {"comment_view": {}}
+    comment, client = make_comment(response)
+
+    # Check response
+    assert comment.upvote(comment_id=42, private=False, emoji="✅") == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="comment/upvote",
+        data={"comment_id": 42, "private": False, "emoji": "✅"},
+    )
+
+
+def test_upvote_defaults():
+    response = {"comment_view": {}}
+    comment, client = make_comment(response)
+
+    # Check response
+    assert comment.upvote(comment_id=42) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="comment/upvote",
+        data={"comment_id": 42},
+    )
+
+
+def test_downvote_all_params():
+    response = {"comment_view": {}}
+    comment, client = make_comment(response)
+
+    # Check response
+    assert comment.downvote(comment_id=42, private=False, emoji="✅") == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="comment/downvote",
+        data={"comment_id": 42, "private": False, "emoji": "✅"},
+    )
+
+
+def test_downvote_defaults():
+    response = {"comment_view": {}}
+    comment, client = make_comment(response)
+
+    # Check response
+    assert comment.downvote(comment_id=42) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="comment/downvote",
+        data={"comment_id": 42},
+    )

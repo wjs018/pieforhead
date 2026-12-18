@@ -1,5 +1,8 @@
+from datetime import datetime
+
 from .clients import PieFedClient, AsyncPieFedClient
-from .exceptions import NotImplementedError
+from .exceptions import NotImplementedError, PostException
+from .utils import format_datetime, datetime_in_past
 
 
 class Post:
@@ -309,7 +312,7 @@ class Post:
         self,
         title: str,
         community_id: int,
-        scheduled_for: str,
+        scheduled_for: str | datetime,
         alt_text: str | None = None,
         body: str | None = None,
         url: str | None = None,
@@ -329,7 +332,8 @@ class Post:
             title (str): Title of the post. See PieFed's webUI when making a post to see details on templating format of
                 scheduled posts.
             community_id (int): Community id of the community in which to make the post.
-            scheduled_for (str): Datetime string for when to publish the post.
+            scheduled_for (str | datetime): Datetime string or object for when to publish the post. If a datetime object
+                is provided and is in the past, an exception will be raised unless the client is set to ignore it.
             alt_text (str | None, optional): Alt text to use for an image url post. Defaults to None.
             body (str | None, optional): Body of the post in markdown. Defaults to None.
             url (str | None, optional): Target url of the post. Defaults to None.
@@ -344,11 +348,24 @@ class Post:
             repeat (str | None, optional): How often the post should repeat (None, Daily, etc.). See PieFed API for more
                 info. Defaults to None.
 
+        Raises:
+            PostException: Raised when providing a datetime object for the scheduled_for field that is in the past (and
+                the client is not set to ignore Exceptions).
+
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
                 was raised and then subsequently ignored.
         """
-        data = {"title": title, "community_id": community_id, "scheduled_for": scheduled_for}
+        data = {"title": title, "community_id": community_id}
+
+        if isinstance(scheduled_for, str) or (
+            isinstance(scheduled_for, datetime) and not datetime_in_past(scheduled_for)
+        ):
+            data["scheduled_for"] = format_datetime(scheduled_for)
+        else:
+            if self._client.raise_exceptions:
+                raise PostException("Cannot schedule a post to be in the past.")
+            return None
 
         if alt_text is not None:
             data["alt_text"] = alt_text
@@ -386,8 +403,9 @@ class Post:
         poll: dict | None = None,
         tags: str | None = None,
         flair: str | None = None,
-        scheduled_for: str | None = None,
+        scheduled_for: str | datetime | None = None,
         repeat: str | None = None,
+        ai_generated: bool | None = None,
     ) -> dict | None:
         """Edit a scheduled post.
 
@@ -410,9 +428,14 @@ class Post:
                 string to remove. Defaults to None.
             flair (str | None, optional): Comma-separated list of flair names. Set to an empty string to remove.
                 Defaults to None.
-            scheduled_for (str | None, optional): Datetime string for when to publish the post. Defaults to None.
+            scheduled_for (str | datetime | None, optional): Datetime string or object for when to publish the post.
+                Defaults to None.
             repeat (str | None, optional): How often the post should repeat (None, Daily, etc.). See PieFed API for more
                 info. Defaults to None.
+            ai_generated (bool | None, optional): Is the post created using generative AI? Defaults to None.
+
+        Raises:
+            PostException: raised when a datetime object is provided in the scheduled_for field that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -433,9 +456,15 @@ class Post:
         if poll is not None:
             data["poll"] = poll
         if scheduled_for is not None:
-            data["scheduled_for"] = scheduled_for
+            if isinstance(scheduled_for, datetime) and datetime_in_past(scheduled_for):
+                if self._client.raise_exceptions:
+                    raise PostException("Cannot schedule a post to be in the past.")
+                return None
+            data["scheduled_for"] = format_datetime(scheduled_for)
         if repeat is not None:
             data["repeat"] = repeat
+        if ai_generated is not None:
+            data["ai_generated"] = ai_generated
 
         if alt_text is not None and alt_text != "":
             data["alt_text"] = alt_text
@@ -856,6 +885,54 @@ class Post:
 
         return self._client.request(method="POST", endpoint="post/poll_vote", data=data)
 
+    def upvote(self, post_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Upvote a post with repeated calls not undoing previous calls.
+
+        API endpoint: POST post/upvote
+
+        Args:
+            post_id (int): Post id of the post to upvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"post_id": post_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return self._client.request(method="POST", endpoint="post/upvote", data=data)
+
+    def downvote(self, post_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Downvote a post with repeated calls not undoing previous calls.
+
+        API endpoint: POST post/downvote
+
+        Args:
+            post_id (int): Post id of the post to downvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"post_id": post_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return self._client.request(method="POST", endpoint="post/downvote", data=data)
+
 
 class PostAsync:
     """Class to hold async Post endpoints."""
@@ -1164,7 +1241,7 @@ class PostAsync:
         self,
         title: str,
         community_id: int,
-        scheduled_for: str,
+        scheduled_for: str | datetime,
         alt_text: str | None = None,
         body: str | None = None,
         url: str | None = None,
@@ -1184,7 +1261,8 @@ class PostAsync:
             title (str): Title of the post. See PieFed's webUI when making a post to see details on templating format of
                 scheduled posts.
             community_id (int): Community id of the community in which to make the post.
-            scheduled_for (str): Datetime string for when to publish the post.
+            scheduled_for (str | datetime): Datetime string or object for when to publish the post. If a datetime object
+                is provided and is in the past, an exception will be raised unless the client is set to ignore it.
             alt_text (str | None, optional): Alt text to use for an image url post. Defaults to None.
             body (str | None, optional): Body of the post in markdown. Defaults to None.
             url (str | None, optional): Target url of the post. Defaults to None.
@@ -1199,11 +1277,24 @@ class PostAsync:
             repeat (str | None, optional): How often the post should repeat (None, Daily, etc.). See PieFed API for more
                 info. Defaults to None.
 
+        Raises:
+            PostException: Raised when providing a datetime object for the scheduled_for field that is in the past (and
+                the client is not set to ignore Exceptions).
+
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
                 was raised and then subsequently ignored.
         """
-        data = {"title": title, "community_id": community_id, "scheduled_for": scheduled_for}
+        data = {"title": title, "community_id": community_id}
+
+        if isinstance(scheduled_for, str) or (
+            isinstance(scheduled_for, datetime) and not datetime_in_past(scheduled_for)
+        ):
+            data["scheduled_for"] = format_datetime(scheduled_for)
+        else:
+            if self._client.raise_exceptions:
+                raise PostException("Cannot schedule a post to be in the past.")
+            return None
 
         if alt_text is not None:
             data["alt_text"] = alt_text
@@ -1241,8 +1332,9 @@ class PostAsync:
         poll: dict | None = None,
         tags: str | None = None,
         flair: str | None = None,
-        scheduled_for: str | None = None,
+        scheduled_for: str | datetime | None = None,
         repeat: str | None = None,
+        ai_generated: bool | None = None,
     ) -> dict | None:
         """Edit a scheduled post.
 
@@ -1265,9 +1357,14 @@ class PostAsync:
                 string to remove. Defaults to None.
             flair (str | None, optional): Comma-separated list of flair names. Set to an empty string to remove.
                 Defaults to None.
-            scheduled_for (str | None, optional): Datetime string for when to publish the post. Defaults to None.
+            scheduled_for (str | datetime | None, optional): Datetime string or object for when to publish the post.
+                Defaults to None.
             repeat (str | None, optional): How often the post should repeat (None, Daily, etc.). See PieFed API for more
                 info. Defaults to None.
+            ai_generated (bool | None, optional): Is the post created using generative AI? Defaults to None.
+
+        Raises:
+            PostException: raised when a datetime object is provided in the scheduled_for field that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -1288,9 +1385,15 @@ class PostAsync:
         if poll is not None:
             data["poll"] = poll
         if scheduled_for is not None:
-            data["scheduled_for"] = scheduled_for
+            if isinstance(scheduled_for, datetime) and datetime_in_past(scheduled_for):
+                if self._client.raise_exceptions:
+                    raise PostException("Cannot schedule a post to be in the past.")
+                return None
+            data["scheduled_for"] = format_datetime(scheduled_for)
         if repeat is not None:
             data["repeat"] = repeat
+        if ai_generated is not None:
+            data["ai_generated"] = ai_generated
 
         if alt_text is not None and alt_text != "":
             data["alt_text"] = alt_text
@@ -1722,3 +1825,51 @@ class PostAsync:
         data = {"post_id": post_id, "choice_id": choice_id}
 
         return await self._client.request(method="POST", endpoint="post/poll_vote", data=data)
+
+    async def upvote(self, post_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Upvote a post with repeated calls not undoing previous calls.
+
+        API endpoint: POST post/upvote
+
+        Args:
+            post_id (int): Post id of the post to upvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"post_id": post_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return await self._client.request(method="POST", endpoint="post/upvote", data=data)
+
+    async def downvote(self, post_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Downvote a post with repeated calls not undoing previous calls.
+
+        API endpoint: POST post/downvote
+
+        Args:
+            post_id (int): Post id of the post to downvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"post_id": post_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return await self._client.request(method="POST", endpoint="post/downvote", data=data)

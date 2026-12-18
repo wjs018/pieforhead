@@ -1,7 +1,11 @@
 import asyncio
+from datetime import datetime
 from unittest.mock import AsyncMock, Mock
 
+import pytest
+
 from pieforhead.community import CommunityAsync
+from pieforhead.exceptions import CommunityException
 
 
 def make_community(response: dict | bool | None) -> tuple[CommunityAsync, Mock]:
@@ -473,6 +477,71 @@ def test_ban_user_defaults():
             endpoint="community/moderate/ban",
             data={"community_id": 42, "user_id": 84, "reason": "Spam"},
         )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_ban_user_expiration_datetime():
+    async def run_test():
+        response = {"banned_user": {}}
+        community, client = make_community(response)
+
+        # Check response
+        assert (
+            await community.ban_user(
+                community_id=42,
+                user_id=84,
+                reason="Spam",
+                expires_at=datetime(2999, 1, 1),
+            )
+            == response
+        )
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="community/moderate/ban",
+            data={
+                "community_id": 42,
+                "user_id": 84,
+                "reason": "Spam",
+                "expires_at": "2999-01-01T00:00:00.000000Z",
+            },
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_ban_user_expiration_past_datetime_raises():
+    async def run_test():
+        community, client = make_community({"banned_user": {}})
+
+        # Check that a past expiration raises an exception
+        with pytest.raises(CommunityException, match="expiration in the past"):
+            await community.ban_user(community_id=42, user_id=84, reason="Spam", expires_at=datetime(2000, 1, 1))
+
+        # Check args
+        client.request.assert_not_awaited()
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_ban_user_expiration_past_datetime_returns_none_when_exceptions_disabled():
+    async def run_test():
+        community, client = make_community({"banned_user": {}})
+        client.raise_exceptions = False
+
+        # Check response
+        assert (
+            await community.ban_user(community_id=42, user_id=84, reason="Spam", expires_at=datetime(2000, 1, 1))
+            is None
+        )
+
+        # Check args
+        client.request.assert_not_awaited()
 
     # Start the event loop and run the test
     asyncio.run(run_test())

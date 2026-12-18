@@ -1,4 +1,8 @@
+from datetime import datetime
+
 from .clients import PieFedClient, AsyncPieFedClient
+from .exceptions import CommunityException
+from .utils import format_datetime, datetime_in_past
 
 
 class Community:
@@ -364,7 +368,7 @@ class Community:
         community_id: int,
         user_id: int,
         reason: str,
-        expires_at: str | None = None,
+        expires_at: str | datetime | None = None,
         permanent: bool | None = None,
     ) -> dict | None:
         """Ban a user from a community.
@@ -375,8 +379,12 @@ class Community:
             community_id (int): Community id to ban the user from.
             user_id (int): User id of the user being banned.
             reason (str): Reason for the ban.
-            expires_at (str | None, optional): Datetime string at which the ban ends. Defaults to None.
+            expires_at (str | datetime | None, optional): Datetime string or object at which the ban ends. Defaults to
+                None.
             permanent (bool | None, optional): If True, the ban is permanent. Defaults to None.
+
+        Raises:
+            CommunityException: Raised if expires_at field is provided a datetime object that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -385,7 +393,13 @@ class Community:
         data = {"community_id": community_id, "user_id": user_id, "reason": reason}
 
         if expires_at is not None:
-            data["expires_at"] = expires_at
+            if isinstance(expires_at, str) or (isinstance(expires_at, datetime) and not datetime_in_past(expires_at)):
+                data["expires_at"] = format_datetime(expires_at)
+            else:
+                if self._client.raise_exceptions:
+                    raise CommunityException("Cannot ban a user with an expiration in the past.")
+                else:
+                    return None
         if permanent is not None:
             data["permanent"] = permanent
 
@@ -873,7 +887,7 @@ class CommunityAsync:
         community_id: int,
         user_id: int,
         reason: str,
-        expires_at: str | None = None,
+        expires_at: str | datetime | None = None,
         permanent: bool | None = None,
     ) -> dict | None:
         """Ban a user from a community.
@@ -884,8 +898,12 @@ class CommunityAsync:
             community_id (int): Community id to ban the user from.
             user_id (int): User id of the user being banned.
             reason (str): Reason for the ban.
-            expires_at (str | None, optional): Datetime string at which the ban ends. Defaults to None.
+            expires_at (str | datetime | None, optional): Datetime string or object at which the ban ends. Defaults to
+                None.
             permanent (bool | None, optional): If True, the ban is permanent. Defaults to None.
+
+        Raises:
+            CommunityException: Raised if expires_at field is provided a datetime object that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -894,7 +912,13 @@ class CommunityAsync:
         data = {"community_id": community_id, "user_id": user_id, "reason": reason}
 
         if expires_at is not None:
-            data["expires_at"] = expires_at
+            if isinstance(expires_at, str) or (isinstance(expires_at, datetime) and not datetime_in_past(expires_at)):
+                data["expires_at"] = format_datetime(expires_at)
+            else:
+                if self._client.raise_exceptions:
+                    raise CommunityException("Cannot ban a user with an expiration in the past.")
+                else:
+                    return None
         if permanent is not None:
             data["permanent"] = permanent
 

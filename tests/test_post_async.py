@@ -1,9 +1,10 @@
 import asyncio
+from datetime import datetime
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from pieforhead.exceptions import NotImplementedError
+from pieforhead.exceptions import NotImplementedError, PostException
 from pieforhead.post import PostAsync
 
 
@@ -415,6 +416,65 @@ def test_create_scheduled_defaults():
     asyncio.run(run_test())
 
 
+def test_create_scheduled_datetime():
+    async def run_test():
+        response = {"scheduled_post_view": {}}
+        post, client = make_post(response)
+
+        # Check response
+        assert await post.create_scheduled(
+            title="Scheduled",
+            community_id=42,
+            scheduled_for=datetime(2027, 1, 1),
+        ) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="post/scheduled",
+            data={
+                "title": "Scheduled",
+                "community_id": 42,
+                "scheduled_for": "2027-01-01T00:00:00.000000Z",
+            },
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_create_scheduled_past_datetime_raises_when_enabled():
+    async def run_test():
+        post, client = make_post(None)
+
+        with pytest.raises(PostException, match="Cannot schedule a post to be in the past."):
+            await post.create_scheduled(title="Scheduled", community_id=42, scheduled_for=datetime(2000, 1, 1))
+
+        # Check that no request is sent
+        client.request.assert_not_awaited()
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_create_scheduled_past_datetime_is_suppressed_when_disabled():
+    async def run_test():
+        post, client = make_post(None, raise_exceptions=False)
+
+        # Check response
+        assert await post.create_scheduled(
+            title="Scheduled",
+            community_id=42,
+            scheduled_for=datetime(2000, 1, 1),
+        ) is None
+
+        # Check that no request is sent
+        client.request.assert_not_awaited()
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
 def test_edit_scheduled_all_params():
     async def run_test():
         response = {"scheduled_post_view": {}}
@@ -440,6 +500,7 @@ def test_edit_scheduled_all_params():
                 flair="Question",
                 scheduled_for="2027-01-02T00:00:00Z",
                 repeat="Monthly",
+                ai_generated=True,
             )
             == response
         )
@@ -458,6 +519,7 @@ def test_edit_scheduled_all_params():
                 "poll": poll,
                 "scheduled_for": "2027-01-02T00:00:00Z",
                 "repeat": "Monthly",
+                "ai_generated": True,
                 "alt_text": "Description",
                 "url": "https://site.tld",
                 "tags": "python,api",
@@ -485,6 +547,29 @@ def test_edit_scheduled_nullable_fields():
         )
 
     # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_edit_scheduled_past_datetime_raises_when_enabled():
+    async def run_test():
+        post, client = make_post(None)
+
+        with pytest.raises(PostException, match="Cannot schedule a post to be in the past."):
+            await post.edit_scheduled(post_id=42, scheduled_for=datetime(2000, 1, 1))
+
+        client.request.assert_not_awaited()
+
+    asyncio.run(run_test())
+
+
+def test_edit_scheduled_past_datetime_is_suppressed_when_disabled():
+    async def run_test():
+        post, client = make_post(None, raise_exceptions=False)
+
+        assert await post.edit_scheduled(post_id=42, scheduled_for=datetime(2000, 1, 1)) is None
+
+        client.request.assert_not_awaited()
+
     asyncio.run(run_test())
 
 
@@ -989,6 +1074,82 @@ def test_poll_vote():
             method="POST",
             endpoint="post/poll_vote",
             data={"post_id": 42, "choice_id": [1, 2]},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_upvote_all_params():
+    async def run_test():
+        response = {"post_view": {}}
+        post, client = make_post(response)
+
+        # Check response
+        assert await post.upvote(post_id=42, private=False, emoji="✅") == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="post/upvote",
+            data={"post_id": 42, "private": False, "emoji": "✅"},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_upvote_defaults():
+    async def run_test():
+        response = {"post_view": {}}
+        post, client = make_post(response)
+
+        # Check response
+        assert await post.upvote(post_id=42) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="post/upvote",
+            data={"post_id": 42},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_downvote_all_params():
+    async def run_test():
+        response = {"post_view": {}}
+        post, client = make_post(response)
+
+        # Check response
+        assert await post.downvote(post_id=42, private=False, emoji="✅") == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="post/downvote",
+            data={"post_id": 42, "private": False, "emoji": "✅"},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_downvote_defaults():
+    async def run_test():
+        response = {"post_view": {}}
+        post, client = make_post(response)
+
+        # Check response
+        assert await post.downvote(post_id=42) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="post/downvote",
+            data={"post_id": 42},
         )
 
     # Start the event loop and run the test

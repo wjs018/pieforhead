@@ -1,8 +1,10 @@
 import asyncio
+from datetime import date, datetime, timedelta
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from pieforhead.exceptions import UserException
 from pieforhead.user import UserAsync
 
 
@@ -346,6 +348,106 @@ def test_ban_user():
     asyncio.run(run_test())
 
 
+def test_ban_user_expiration_string():
+    async def run_test():
+        response = {"person_view": {"activity_alert": True}}
+        user, client = make_user(response)
+
+        # Check response
+        assert await user.ban_user(42, expires_at="2999-01-01T00:00:00.000000Z") == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="user/ban",
+            data={
+                "person_id": 42,
+                "ban_ip_address": None,
+                "purge_content": None,
+                "reason": None,
+                "expires_at": "2999-01-01T00:00:00.000000Z",
+            },
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_ban_user_expiration_datetime():
+    async def run_test():
+        response = {"person_view": {"activity_alert": True}}
+        user, client = make_user(response)
+
+        # Check response
+        assert await user.ban_user(42, expires_at=datetime(2999, 1, 1)) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="user/ban",
+            data={
+                "person_id": 42,
+                "ban_ip_address": None,
+                "purge_content": None,
+                "reason": None,
+                "expires_at": "2999-01-01T00:00:00.000000Z",
+            },
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_ban_user_expiration_empty_string_is_permanent():
+    async def run_test():
+        response = {"person_view": {"activity_alert": True}}
+        user, client = make_user(response)
+
+        # Check response
+        assert await user.ban_user(42, expires_at="") == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="user/ban",
+            data={
+                "person_id": 42,
+                "ban_ip_address": None,
+                "purge_content": None,
+                "reason": None,
+                "expires_at": None,
+            },
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_ban_user_expiration_past_datetime_is_permanent():
+    async def run_test():
+        response = {"person_view": {"activity_alert": True}}
+        user, client = make_user(response)
+
+        # Check response
+        assert await user.ban_user(42, expires_at=datetime(2000, 1, 1)) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="user/ban",
+            data={
+                "person_id": 42,
+                "ban_ip_address": None,
+                "purge_content": None,
+                "reason": None,
+                "expires_at": None,
+            },
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
 # These endpoints all basically look the same and have the same args
 @pytest.mark.parametrize("method_name", ["replies", "mentions", "media"])
 def test_feed_endpoints(method_name: str):
@@ -662,15 +764,17 @@ def test_create_filter():
         response = {"id": 42}
         user, client = make_user(response)
 
+        expire_after = date.today() + timedelta(days=1)
         data = {
             "title": "spam",
             "filter_home": True,
             "filter_posts": True,
             "filter_replies": False,
             "hide_type": "Hide",
-            "expire_after": None,
+            "expire_after": expire_after,
             "keywords": "spam\nscam",
         }
+        expected_data = {**data, "expire_after": expire_after.strftime("%Y-%m-%d")}
 
         # Check response
         assert await user.create_filter(**data) == response
@@ -679,8 +783,66 @@ def test_create_filter():
         client.request.assert_awaited_once_with(
             method="POST",
             endpoint="user/filter",
-            data=data,
+            data=expected_data,
         )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_create_filter_rejects_past_expiration():
+    async def run_test():
+        user, client = make_user(None)
+
+        # Check response
+        with pytest.raises(UserException, match="Cannot set expire_after to a date in the past."):
+            await user.create_filter("spam", True, True, False, "Hide", date(2000, 1, 1), "spam")
+
+        # Check args
+        client.request.assert_not_awaited()
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_create_filter_returns_none_for_past_expiration_when_exceptions_suppressed():
+    async def run_test():
+        user, client = make_user(None, raise_exceptions=False)
+
+        # Check response
+        assert await user.create_filter("spam", True, True, False, "Hide", date(2000, 1, 1), "spam") is None
+
+        # Check args
+        client.request.assert_not_awaited()
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_edit_filter_rejects_past_expiration():
+    async def run_test():
+        user, client = make_user(None)
+
+        # Check response
+        with pytest.raises(UserException, match="Cannot set expire_after to a date in the past."):
+            await user.edit_filter(42, expire_after=date(2000, 1, 1))
+
+        # Check args
+        client.request.assert_not_awaited()
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_edit_filter_returns_none_for_past_expiration_when_exceptions_suppressed():
+    async def run_test():
+        user, client = make_user(None, raise_exceptions=False)
+
+        # Check response
+        assert await user.edit_filter(42, expire_after=date(2000, 1, 1)) is None
+
+        # Check args
+        client.request.assert_not_awaited()
 
     # Start the event loop and run the test
     asyncio.run(run_test())
@@ -690,6 +852,7 @@ def test_edit_filter_with_expiration():
     async def run_test():
         response = {"id": 42}
         user, client = make_user(response)
+        expire_after = date.today() + timedelta(days=1)
 
         # Check response
         assert (
@@ -697,7 +860,7 @@ def test_edit_filter_with_expiration():
                 filter_id=42,
                 title="updated",
                 filter_home=False,
-                expire_after="2026-12-31",
+                expire_after=expire_after,
             )
             == response
         )
@@ -710,7 +873,7 @@ def test_edit_filter_with_expiration():
                 "filter_id": 42,
                 "title": "updated",
                 "filter_home": False,
-                "expire_after": "2026-12-31",
+                "expire_after": expire_after.strftime("%Y-%m-%d"),
             },
         )
 

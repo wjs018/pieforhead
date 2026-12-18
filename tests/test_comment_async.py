@@ -267,7 +267,9 @@ def test_report_all_params():
         comment, client = make_comment(response)
 
         # Check response
-        assert await comment.report(comment_id=42, reason="Spam", description="Details", report_remote=False) == response
+        assert (
+            await comment.report(comment_id=42, reason="Spam", description="Details", report_remote=False) == response
+        )
 
         # Check args
         client.request.assert_awaited_once_with(
@@ -507,6 +509,82 @@ def test_list_likes_defaults():
             method="GET",
             endpoint="comment/like/list",
             params={"comment_id": 42},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_upvote_all_params():
+    async def run_test():
+        response = {"comment_view": {}}
+        comment, client = make_comment(response)
+
+        # Check response
+        assert await comment.upvote(comment_id=42, private=False, emoji="✅") == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="comment/upvote",
+            data={"comment_id": 42, "private": False, "emoji": "✅"},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_upvote_defaults():
+    async def run_test():
+        response = {"comment_view": {}}
+        comment, client = make_comment(response)
+
+        # Check response
+        assert await comment.upvote(comment_id=42) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="comment/upvote",
+            data={"comment_id": 42},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_downvote_all_params():
+    async def run_test():
+        response = {"comment_view": {}}
+        comment, client = make_comment(response)
+
+        # Check response
+        assert await comment.downvote(comment_id=42, private=False, emoji="✅") == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="comment/downvote",
+            data={"comment_id": 42, "private": False, "emoji": "✅"},
+        )
+
+    # Start the event loop and run the test
+    asyncio.run(run_test())
+
+
+def test_downvote_defaults():
+    async def run_test():
+        response = {"comment_view": {}}
+        comment, client = make_comment(response)
+
+        # Check response
+        assert await comment.downvote(comment_id=42) == response
+
+        # Check args
+        client.request.assert_awaited_once_with(
+            method="POST",
+            endpoint="comment/downvote",
+            data={"comment_id": 42},
         )
 
     # Start the event loop and run the test

@@ -12,3 +12,15 @@ class ImageException(Exception):
 
 class AdminException(Exception):
     pass
+
+
+class PostException(Exception):
+    pass
+
+
+class CommunityException(Exception):
+    pass
+
+
+class UserException(Exception):
+    pass

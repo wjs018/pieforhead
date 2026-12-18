@@ -1,5 +1,8 @@
+from datetime import date, datetime
+
 from .clients import PieFedClient, AsyncPieFedClient
-from .utils import ExtraField
+from .exceptions import UserException
+from .utils import ExtraField, format_datetime, datetime_in_past, format_date, date_in_past
 
 
 class User:
@@ -589,6 +592,7 @@ class User:
         ban_ip_address: bool | None = None,
         purge_content: bool | None = None,
         reason: str | None = None,
+        expires_at: str | datetime | None = None,
     ) -> dict | None:
         """Ban a user.
 
@@ -599,6 +603,8 @@ class User:
             ban_ip_address (bool | None, optional): Also ban their IP address. Defaults to None.
             purge_content (bool | None, optional): If True, also delete all the user's content. Defaults to None.
             reason (str | None, optional): Reason for the ban. Defaults to None.
+            expires_at (str | datetime | None, optional): Set an expiration for the ban. Set to an empty string or a
+                datetime in the past for the ban to be permanent. Defaults to None.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -610,6 +616,15 @@ class User:
             "purge_content": purge_content,
             "reason": reason,
         }
+
+        if expires_at is not None:
+            if (isinstance(expires_at, str) and expires_at == "") or (
+                isinstance(expires_at, datetime) and datetime_in_past(expires_at)
+            ):
+                # Permanent ban
+                data["expires_at"] = None
+            else:
+                data["expires_at"] = format_datetime(expires_at)
 
         return self._client.request(method="POST", endpoint="user/ban", data=data)
 
@@ -882,7 +897,7 @@ class User:
         filter_posts: bool,
         filter_replies: bool,
         hide_type: str,
-        expire_after: str | None,
+        expire_after: str | date | None,
         keywords: str,
     ) -> dict | None:
         """Create a keyword filter for a user.
@@ -895,20 +910,30 @@ class User:
             filter_posts (bool): Apply filter to posts on other pages e.g. community page
             filter_replies (bool): Apply filter to comments. Note that as of writing, this is unimplemented.
             hide_type (str): Hide action to take. Either Hide or Transparent.
-            expire_after (str | None): ISO8601 date string or None to make permanent e.g. YYYY-MM-DD
+            expire_after (str | date | None): ISO8601 date string, date object, or None to make permanent
+                e.g. YYYY-MM-DD
             keywords (str): Newline separated list of keywords
+
+        Raises:
+            UserException: Raised if a date object is provided to expire_after that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
                 was raised and then subsequently ignored.
         """
+        if isinstance(expire_after, date) and date_in_past(expire_after):
+            if self._client.raise_exceptions:
+                raise UserException("Cannot set expire_after to a date in the past.")
+            else:
+                return None
+
         data = {
             "title": title,
             "filter_home": filter_home,
             "filter_posts": filter_posts,
             "filter_replies": filter_replies,
             "hide_type": hide_type,
-            "expire_after": expire_after,
+            "expire_after": format_date(expire_after),
             "keywords": keywords,
         }
 
@@ -922,7 +947,7 @@ class User:
         filter_posts: bool | None = None,
         filter_replies: bool | None = None,
         hide_type: str | None = None,
-        expire_after: str | None = None,
+        expire_after: str | date | None = None,
         keywords: str | None = None,
     ) -> dict | None:
         """Edit a keyword filter.
@@ -936,8 +961,12 @@ class User:
             filter_posts (bool): Apply filter to posts on other pages e.g. community page
             filter_replies (bool): Apply filter to comments. Note that as of writing, this is unimplemented.
             hide_type (str): Hide action to take. Either Hide or Transparent.
-            expire_after (str | None): ISO8601 date string e.g. YYYY-MM-DD. Set to an empty string to remove expiration.
+            expire_after (str | None): ISO8601 date string or date object e.g. YYYY-MM-DD. Set to an empty string to
+                remove expiration.
             keywords (str): Newline separated list of keywords
+
+        Raises:
+            UserException: Raised if expire_after is passed a date object that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -958,8 +987,13 @@ class User:
         if keywords is not None:
             data["keywords"] = keywords
 
-        if expire_after is not None and expire_after != "":
-            data["expire_after"] = expire_after
+        if isinstance(expire_after, date) and date_in_past(expire_after):
+            if self._client.raise_exceptions:
+                raise UserException("Cannot set expire_after to a date in the past.")
+            else:
+                return None
+        elif expire_after is not None and expire_after != "":
+            data["expire_after"] = format_date(expire_after)
         elif expire_after == "":
             data["expire_after"] = None
 
@@ -1578,6 +1612,7 @@ class UserAsync:
         ban_ip_address: bool | None = None,
         purge_content: bool | None = None,
         reason: str | None = None,
+        expires_at: str | datetime | None = None,
     ) -> dict | None:
         """Ban a user.
 
@@ -1588,6 +1623,8 @@ class UserAsync:
             ban_ip_address (bool | None, optional): Also ban their IP address. Defaults to None.
             purge_content (bool | None, optional): If True, also delete all the user's content. Defaults to None.
             reason (str | None, optional): Reason for the ban. Defaults to None.
+            expires_at (str | datetime | None, optional): Set an expiration for the ban. Set to an empty string or a
+                datetime in the past for the ban to be permanent. Defaults to None.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -1599,6 +1636,15 @@ class UserAsync:
             "purge_content": purge_content,
             "reason": reason,
         }
+
+        if expires_at is not None:
+            if (isinstance(expires_at, str) and expires_at == "") or (
+                isinstance(expires_at, datetime) and datetime_in_past(expires_at)
+            ):
+                # Permanent ban
+                data["expires_at"] = None
+            else:
+                data["expires_at"] = format_datetime(expires_at)
 
         return await self._client.request(method="POST", endpoint="user/ban", data=data)
 
@@ -1807,7 +1853,7 @@ class UserAsync:
         filter_posts: bool,
         filter_replies: bool,
         hide_type: str,
-        expire_after: str | None,
+        expire_after: str | date | None,
         keywords: str,
     ) -> dict | None:
         """Create a keyword filter for a user.
@@ -1820,20 +1866,30 @@ class UserAsync:
             filter_posts (bool): Apply filter to posts on other pages e.g. community page
             filter_replies (bool): Apply filter to comments. Note that as of writing, this is unimplemented.
             hide_type (str): Hide action to take. Either Hide or Transparent.
-            expire_after (str | None): ISO8601 date string or None to make permanent e.g. YYYY-MM-DD
+            expire_after (str | date | None): ISO8601 date string, date object, or None to make permanent
+                e.g. YYYY-MM-DD
             keywords (str): Newline separated list of keywords
+
+        Raises:
+            UserException: Raised if a date object is provided to expire_after that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
                 was raised and then subsequently ignored.
         """
+        if isinstance(expire_after, date) and date_in_past(expire_after):
+            if self._client.raise_exceptions:
+                raise UserException("Cannot set expire_after to a date in the past.")
+            else:
+                return None
+
         data = {
             "title": title,
             "filter_home": filter_home,
             "filter_posts": filter_posts,
             "filter_replies": filter_replies,
             "hide_type": hide_type,
-            "expire_after": expire_after,
+            "expire_after": format_date(expire_after),
             "keywords": keywords,
         }
 
@@ -1847,7 +1903,7 @@ class UserAsync:
         filter_posts: bool | None = None,
         filter_replies: bool | None = None,
         hide_type: str | None = None,
-        expire_after: str | None = None,
+        expire_after: str | date | None = None,
         keywords: str | None = None,
     ) -> dict | None:
         """Edit a keyword filter.
@@ -1861,8 +1917,12 @@ class UserAsync:
             filter_posts (bool): Apply filter to posts on other pages e.g. community page
             filter_replies (bool): Apply filter to comments. Note that as of writing, this is unimplemented.
             hide_type (str): Hide action to take. Either Hide or Transparent.
-            expire_after (str | None): ISO8601 date string e.g. YYYY-MM-DD. Set to an empty string to remove expiration.
+            expire_after (str | date | None): ISO8601 date string or date object e.g. YYYY-MM-DD. Set to an empty
+                string to remove expiration.
             keywords (str): Newline separated list of keywords
+
+        Raises:
+            UserException: Raised if expire_after is passed a date object that is in the past.
 
         Returns:
             dict | None: dict containing the deserialized json returned by the server. None is returned if an exception
@@ -1883,8 +1943,13 @@ class UserAsync:
         if keywords is not None:
             data["keywords"] = keywords
 
-        if expire_after is not None and expire_after != "":
-            data["expire_after"] = expire_after
+        if isinstance(expire_after, date) and date_in_past(expire_after):
+            if self._client.raise_exceptions:
+                raise UserException("Cannot set expire_after to a date in the past.")
+            else:
+                return None
+        elif expire_after is not None and expire_after != "":
+            data["expire_after"] = format_date(expire_after)
         elif expire_after == "":
             data["expire_after"] = None
 

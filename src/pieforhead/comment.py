@@ -423,6 +423,54 @@ class Comment:
 
         return self._client.request(method="GET", endpoint="comment/like/list", params=params)
 
+    def upvote(self, comment_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Upvote a comment with repeated calls not undoing previous calls.
+
+        API endpoint: POST comment/upvote
+
+        Args:
+            comment_id (int): Comment id of the comment to upvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"comment_id": comment_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return self._client.request(method="POST", endpoint="comment/upvote", data=data)
+
+    def downvote(self, comment_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Downvote a comment with repeated calls not undoing previous calls.
+
+        API endpoint: POST comment/downvote
+
+        Args:
+            comment_id (int): Comment id of the comment to downvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"comment_id": comment_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return self._client.request(method="POST", endpoint="comment/downvote", data=data)
+
 
 class CommentAsync:
     """Class to hold async Comment endpoints."""
@@ -846,3 +894,51 @@ class CommentAsync:
             params["limit"] = limit
 
         return await self._client.request(method="GET", endpoint="comment/like/list", params=params)
+
+    async def upvote(self, comment_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Upvote a comment with repeated calls not undoing previous calls.
+
+        API endpoint: POST comment/upvote
+
+        Args:
+            comment_id (int): Comment id of the comment to upvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"comment_id": comment_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return await self._client.request(method="POST", endpoint="comment/upvote", data=data)
+
+    async def downvote(self, comment_id: int, private: bool | None = None, emoji: str | None = None) -> dict:
+        """Downvote a comment with repeated calls not undoing previous calls.
+
+        API endpoint: POST comment/downvote
+
+        Args:
+            comment_id (int): Comment id of the comment to downvote.
+            private (bool | None, optional): True to prevent federating out vote. Leave as None to default to user's
+                default setting. Defaults to None.
+            emoji (str | None, optional): Emoji reaction to include with vote if desired. Defaults to None.
+
+        Returns:
+            dict: dict containing the deserialized json returned by the server. None is returned if an exception
+                was raised and then subsequently ignored.
+        """
+        data = {"comment_id": comment_id}
+
+        if private is not None:
+            data["private"] = private
+        if emoji is not None:
+            data["emoji"] = emoji
+
+        return await self._client.request(method="POST", endpoint="comment/downvote", data=data)

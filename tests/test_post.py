@@ -1,8 +1,9 @@
+from datetime import datetime
 from unittest.mock import Mock
 
 import pytest
 
-from pieforhead.exceptions import NotImplementedError
+from pieforhead.exceptions import NotImplementedError, PostException
 from pieforhead.post import Post
 
 
@@ -358,6 +359,49 @@ def test_create_scheduled_defaults():
     )
 
 
+def test_create_scheduled_datetime():
+    response = {"scheduled_post_view": {}}
+    post, client = make_post(response)
+
+    # Check response
+    assert post.create_scheduled(
+        title="Scheduled",
+        community_id=42,
+        scheduled_for=datetime(2027, 1, 1),
+    ) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="post/scheduled",
+        data={
+            "title": "Scheduled",
+            "community_id": 42,
+            "scheduled_for": "2027-01-01T00:00:00.000000Z",
+        },
+    )
+
+
+def test_create_scheduled_past_datetime_raises_when_enabled():
+    post, client = make_post(None)
+
+    with pytest.raises(PostException, match="Cannot schedule a post to be in the past."):
+        post.create_scheduled(title="Scheduled", community_id=42, scheduled_for=datetime(2000, 1, 1))
+
+    # Check that no request is sent
+    client.request.assert_not_called()
+
+
+def test_create_scheduled_past_datetime_is_suppressed_when_disabled():
+    post, client = make_post(None, raise_exceptions=False)
+
+    # Check response
+    assert post.create_scheduled(title="Scheduled", community_id=42, scheduled_for=datetime(2000, 1, 1)) is None
+
+    # Check that no request is sent
+    client.request.assert_not_called()
+
+
 def test_edit_scheduled_all_params():
     response = {"scheduled_post_view": {}}
     post, client = make_post(response)
@@ -421,6 +465,23 @@ def test_edit_scheduled_nullable_fields():
         endpoint="post/scheduled",
         data={"post_id": 42, "alt_text": None, "url": None, "tags": None, "flair": None},
     )
+
+
+def test_edit_scheduled_past_datetime_raises_when_enabled():
+    post, client = make_post(None)
+
+    with pytest.raises(PostException, match="Cannot schedule a post to be in the past."):
+        post.edit_scheduled(post_id=42, scheduled_for=datetime(2000, 1, 1))
+
+    client.request.assert_not_called()
+
+
+def test_edit_scheduled_past_datetime_is_suppressed_when_disabled():
+    post, client = make_post(None, raise_exceptions=False)
+
+    assert post.edit_scheduled(post_id=42, scheduled_for=datetime(2000, 1, 1)) is None
+
+    client.request.assert_not_called()
 
 
 def test_replies_all_params():
@@ -817,4 +878,64 @@ def test_poll_vote():
         method="POST",
         endpoint="post/poll_vote",
         data={"post_id": 42, "choice_id": [1, 2]},
+    )
+
+
+def test_upvote_all_params():
+    response = {"post_view": {}}
+    post, client = make_post(response)
+
+    # Check response
+    assert post.upvote(post_id=42, private=False, emoji="✅") == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="post/upvote",
+        data={"post_id": 42, "private": False, "emoji": "✅"},
+    )
+
+
+def test_upvote_defaults():
+    response = {"post_view": {}}
+    post, client = make_post(response)
+
+    # Check response
+    assert post.upvote(post_id=42) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="post/upvote",
+        data={"post_id": 42},
+    )
+
+
+def test_downvote_all_params():
+    response = {"post_view": {}}
+    post, client = make_post(response)
+
+    # Check response
+    assert post.downvote(post_id=42, private=False, emoji="✅") == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="post/downvote",
+        data={"post_id": 42, "private": False, "emoji": "✅"},
+    )
+
+
+def test_downvote_defaults():
+    response = {"post_view": {}}
+    post, client = make_post(response)
+
+    # Check response
+    assert post.downvote(post_id=42) == response
+
+    # Check args
+    client.request.assert_called_once_with(
+        method="POST",
+        endpoint="post/downvote",
+        data={"post_id": 42},
     )
